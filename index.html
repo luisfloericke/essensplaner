@@ -237,6 +237,12 @@ details.nomatch>summary{cursor:pointer;list-style:none;padding:10px 2px;font-siz
 details.nomatch>summary::-webkit-details-marker{display:none}
 details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom:8px}
 .nmbody{display:flex;flex-direction:column;gap:8px;padding-bottom:10px;opacity:.85}
+
+/* ---------- Favoriten ---------- */
+.favb{border:0;background:none;font-size:1.45rem;line-height:1;color:var(--muted);padding:6px 6px;cursor:pointer;flex:none;align-self:center;min-width:40px;min-height:40px}
+.favb[aria-pressed="true"]{color:#d6455d}
+.favb.big{font-size:1.25rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-height:40px;padding:0 12px}
+.kathead.fav{color:#b8384e}
 </style>
 </head>
 <body>
@@ -351,12 +357,16 @@ details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom
     <button type="button" role="radio" data-diet="veggie" aria-checked="false">Vegetarisch</button>
     <button type="button" role="radio" data-diet="vegan" aria-checked="false">Vegan</button>
   </div>
-  <div class="pm-lbl">Worauf achtest du noch?</div>
+  <div class="pm-lbl">Unverträglichkeiten</div>
   <div class="opts">
-    <button type="button" class="opt" data-p="hist" aria-pressed="false"><b>Histaminarm</b><span>wenig Histamin, z. B. bei Histaminintoleranz</span></button>
-    <button type="button" class="opt" data-p="gluten" aria-pressed="false"><b>Glutenfrei</b><span>ohne Weizen, Roggen, Gerste und Dinkel</span></button>
-    <button type="button" class="opt" data-p="lactose" aria-pressed="false"><b>Laktosefrei</b><span>ohne Milchzucker oder mit laktosefreien Produkten</span></button>
-    <button type="button" class="opt" data-p="allergien" aria-pressed="false"><b>Allergien</b><span id="pm-alg-sum">Allergene auswählen</span></button>
+    <button type="button" class="opt" data-p="gluten" aria-pressed="false"><b>Gluten</b><span>Zöliakie oder Glutenunverträglichkeit</span></button>
+    <button type="button" class="opt" data-p="lactose" aria-pressed="false"><b>Laktose</b><span>Milchzucker, laktosefreie Produkte gehen</span></button>
+    <button type="button" class="opt" data-p="hist" aria-pressed="false"><b>Histamin</b><span>Histaminintoleranz</span></button>
+    <button type="button" class="opt" data-p="fructose" aria-pressed="false"><b>Fruktose</b><span>Fruchtzucker, z. B. Honig, Apfel, Birne</span></button>
+  </div>
+  <div class="pm-lbl">Allergien</div>
+  <div class="opts one">
+    <button type="button" class="opt" data-p="allergien" aria-pressed="false"><b>Allergien auswählen</b><span id="pm-alg-sum">keine ausgewählt</span></button>
   </div>
   <div class="pm-actions"><span><button type="button" class="link" id="pm-reset">Auswahl leeren</button><button type="button" class="link" id="pm-del" style="color:var(--bad-ink)" hidden>Profil löschen</button></span><span style="display:flex;gap:8px"><button type="button" class="btn" id="pm-cancel">Abbrechen</button><button type="button" class="btn primary" id="pm-done">Speichern</button></span></div>
 </div></div>
@@ -1371,6 +1381,7 @@ function optionsHtml(sel,d,s){
     const tip=emptyTip(d,s).replace(/^Tipp: /,"");
     h+='<optgroup label="'+(isCheatDay(d)&&s!=="frueh"?"Cheatday-Favoriten":"Empfohlen"+(tip?": "+esc(tip):""))+'">'+rec.map(id=>opt(RMAP[id],true)).join("")+'</optgroup>';
   }
+  {const FV=favs().filter(id=>RMAP[id]&&!RMAP[id].warn);if(FV.length)h+='<optgroup label="♥ Deine Favoriten">'+FV.map(id=>opt(RMAP[id],false)).join("")+'</optgroup>'}
   const cheat=d&&isCheatDay(d);
   if(!cheat&&sel&&RMAP[sel]&&RMAP[sel].cheat)h+='<optgroup label="Cheatday">'+opt(RMAP[sel],true)+'</optgroup>';
   if(cheat)h+='<optgroup label="Alle Cheatday-Gerichte">'+RECIPES.filter(r=>r.cheat&&!rec.includes(r.id)).sort((a,b)=>a.name.localeCompare(b.name,"de")).map(r=>opt(r,true)).join("")+'</optgroup>';
@@ -1522,27 +1533,33 @@ function renderRecipes(){
   const q=$id("rsearch").value.trim().toLowerCase();
   const cnt={}; for(const r of RECIPES){const k=r.warn?"Nicht empfohlen":katOf(r);cnt[k]=(cnt[k]||0)+1}
   const kats=[...KATS,"Sonstiges","Nicht empfohlen"].filter(k=>cnt[k]); cnt["Gluten- & laktosefrei"]=RECIPES.filter(r=>r.gioia).length; if(cnt["Gluten- & laktosefrei"])kats.unshift("Gluten- & laktosefrei");
-  if(rKat!=="Alle"&&!cnt[rKat])rKat="Alle";
+  if(rKat!=="Alle"&&rKat!=="★ Favoriten"&&rKat!=="Passend"&&!cnt[rKat])rKat="Alle";
   $id("katbar").innerHTML=["Alle",...kats].map(k=>'<button type="button" data-kat="'+esc(k)+'" aria-pressed="'+(k===rKat)+'">'+esc(k)+' <span>'+(k==="Alle"?RECIPES.length:cnt[k])+'</span></button>').join("");
   let h="", lastK="";
   const PA=profActive(); if(PA){cnt["Passend"]=RECIPES.filter(r=>fit(r).s<2).length;kats.unshift("Passend");$id("katbar").innerHTML=["Alle",...kats].map(k=>'<button type="button" data-kat="'+esc(k)+'" aria-pressed="'+(k===rKat)+'">'+esc(k)+' <span>'+(k==="Alle"?RECIPES.length:cnt[k])+'</span></button>').join("")}
   else if(rKat==="Passend")rKat="Alle";
+  {const FV=favs().filter(id=>RMAP[id]);if(FV.length){cnt["★ Favoriten"]=FV.length;kats.splice(kats[0]==="Passend"?1:0,0,"★ Favoriten")}else if(rKat==="★ Favoriten")rKat="Alle";
+   $id("katbar").innerHTML=["Alle",...kats].map(k=>'<button type="button" data-kat="'+esc(k)+'" aria-pressed="'+(k===rKat)+'">'+esc(k)+' <span>'+(k==="Alle"?RECIPES.length:cnt[k])+'</span></button>').join("")}
   let inNo=false; const nmCnt={};
   const sorted=[...byKat(RECIPES.filter(r=>!r.warn)).flatMap(([,a])=>PA?[...a].sort((x,y)=>fit(x).s-fit(y).s):a),...RECIPES.filter(r=>r.warn)];
-  for(const r of sorted){
-    const k=r.warn?"Nicht empfohlen":katOf(r);
-    const F=PA?fit(r):null;
+  const FAVK="♥ Deine Favoriten";
+  const entries=[...favs().map(id=>RMAP[id]).filter(Boolean).map(r=>[r,FAVK]),...sorted.map(r=>[r,null])];
+  for(const [r,fk] of entries){
+    if(rKat==="★ Favoriten"&&!fk)continue;
+    if(fk&&rKat!=="Alle"&&rKat!=="★ Favoriten")continue;
+    const k=fk||(r.warn?"Nicht empfohlen":katOf(r));
+    const F=PA&&!fk?fit(r):null;
     if(rKat==="Passend"&&F&&F.s===2)continue;
-    if(rKat==="Gluten- & laktosefrei"){if(!r.gioia)continue}else if(rKat!=="Alle"&&rKat!=="Passend"&&k!==rKat)continue;
+    if(rKat==="Gluten- & laktosefrei"){if(!r.gioia)continue}else if(!fk&&rKat!=="Alle"&&rKat!=="Passend"&&rKat!=="★ Favoriten"&&k!==rKat)continue;
     const hay=(r.name+" "+k+" "+(r.warn||"")+" "+r.groups.map(g=>g[1].map(i=>ITEMS[i[0]][0]).join(" ")).join(" ")).toLowerCase();
     if(q&&!hay.includes(q))continue;
-    if(k!==lastK){if(inNo){h+='</div></details>';inNo=false}h+='<h3 class="kathead">'+esc(k)+'</h3>';lastK=k}
+    if(k!==lastK){if(inNo){h+='</div></details>';inNo=false}h+='<h3 class="kathead'+(fk?' fav':'')+'">'+esc(k)+'</h3>';lastK=k}
     if(F&&F.s===2&&!inNo){h+='<details class="nomatch"><summary><span>@@NM_'+esc(k)+'@@ passen nicht zur Auswahl</span><span>anzeigen</span></summary><div class="nmbody">';inNo=true}
     if(F&&F.s===2)nmCnt[k]=(nmCnt[k]||0)+1;
     const hs=recipeHist(r);
     const stub=r.warn&&!r.groups.length;
-    h+='<details class="recipe"><summary><span class="rsum">'+dishImg(r,"thumb")+'<span class="t"><b>'+esc(r.name)+'</b>'+(r.portions?'<span class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(nutrShort(r)?" · "+nutrShort(r)+" pro Portion":"")+'</span>':'')
-      +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span><span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+fitChip(r)+'<span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+xChips(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span><span class="chev" aria-hidden="true">›</span></summary><div class="rbody">');
+    h+='<details class="recipe" data-rid="'+r.id+'"'+(fk?' data-fk="1"':'')+'><summary><span class="rsum">'+dishImg(r,"thumb")+'<span class="t"><b>'+esc(r.name)+'</b>'+(r.portions?'<span class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(nutrShort(r)?" · "+nutrShort(r)+" pro Portion":"")+'</span>':'')
+      +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+fitChip(r)+'<span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+xChips(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">');
     if(r.src)h+='<p class="small muted">Quelle: '+(r.url?'<a href="'+r.url+'" target="_blank" rel="noopener">'+esc(r.src)+' auf Instagram</a>':esc(r.src)+' auf Instagram')+'</p>';
     if(r.warn)h+='<p class="note warn small"><b>Nicht empfohlen:</b> '+esc(r.warn)+'</p>';
     if(stub){h+='</div></details>';continue}
@@ -1691,7 +1708,7 @@ function openDish(id){
   const r=RMAP[id]; if(!r||!r.groups.length)return;
   dishOpen=id;
   const nu=nutrition(r), hs=recipeHist(r), shop=dishShopping(r), buy=shop.filter(e=>!e.pantry), have=shop.filter(e=>e.pantry);
-  let h='<div class="dish-body"><div class="dish-head"><div class="dish-img">'+dishImg(r,"dish-pic")+'</div><div style="flex:1;min-width:0"><h2 id="dish-title">'+esc(r.name)+'</h2>'+(photoSrc(r)?'':'<span class="muted small">Illustration, Foto folgt</span>')+'</div><button class="btn" type="button" data-close aria-label="Schließen">✕</button></div>';
+  let h='<div class="dish-body"><div class="dish-head"><div class="dish-img">'+dishImg(r,"dish-pic")+'</div><div style="flex:1;min-width:0"><h2 id="dish-title">'+esc(r.name)+'</h2>'+(photoSrc(r)?'':'<span class="muted small">Illustration, Foto folgt</span>')+'</div><span style="display:flex;gap:6px">'+favBtn(r,true)+'<button class="btn" type="button" data-close aria-label="Schließen">✕</button></span></div>';
   h+='<p class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(r.src?' · nach '+(r.url?'<a href="'+r.url+'" target="_blank" rel="noopener">'+esc(r.src)+'</a>':esc(r.src)):'')+'</p>';
   h+='<div class="chips"><span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+(r.gioia?'<span class="chip gioia">glutenfrei &amp; laktosefrei</span>':'')+(r.cheat?'<span class="chip h1">Cheatday</span>':'')+'</div>';
   if(nu)h+='<div class="nutri"><div><b>'+nu.kcal+'</b><span>kcal</span></div><div><b>'+nu.p+' g</b><span>Eiweiß</span></div><div><b>'+nu.kh+' g</b><span>Kohlenhydrate</span></div><div><b>'+nu.f+' g</b><span>Fett</span></div></div><p class="small muted">pro Portion, '+(nu.given?(r.est?'geschätzt':'laut Creator oder geschätzt'):'aus den Zutaten berechnet')+'</p>'+xNotes(r);
@@ -2024,13 +2041,16 @@ const SW_GF=[
   [/brot|brötchen|baguette|ciabatta|toast|buns|fladen|brioche|croissant|pizzateig|teig/,"glutenfreie Variante"],
   [/./,"glutenfreie Variante"]
 ];
+const FRUCT=/honig|agave|apfel|äpfel|birne|mango|melone|trauben|feige|dattel|rosine|granatapfelsirup/;
+const FRUCT_OK=/apfelessig|granatapfel(?!sirup)/;
+const SW_FRUCT=[[/honig|agave|sirup/,"Reissirup oder Traubenzucker"],[/apfelmus|apfelsaft/,"fruktosearmes Kompott, z. B. aus Heidelbeeren"],[/./,"fruktosearmes Obst wie Heidelbeeren, Banane oder Kiwi"]];
 const firstSwap=(tab,n,col=1)=>{for(const t of tab)if(t[0].test(n))return t[col];return null};
 
 /* Profile: mehrere Personen pro Gerät (Familie), jede mit eigener Auswahl. Gespeichert dauerhaft auf dem Gerät. */
-const PROF_DEFAULT={diet:"alles",hist:false,gluten:false,lactose:false,allergens:[]};
+const PROF_DEFAULT={diet:"alles",hist:false,gluten:false,lactose:false,fructose:false,allergens:[]};
 const clonej=o=>JSON.parse(JSON.stringify(o));
 const newPid=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const pActive=p=>!!((p.diet&&p.diet!=="alles")||p.hist||p.gluten||p.lactose||(p.allergens&&p.allergens.length));
+const pActive=p=>!!((p.diet&&p.diet!=="alles")||p.hist||p.gluten||p.lactose||p.fructose||(p.allergens&&p.allergens.length));
 state.people=Array.isArray(state.people)?state.people:[];
 if(!state.people.length&&state.profile&&pActive(state.profile))state.people=[{id:newPid(),name:"Ich",profile:Object.assign({},PROF_DEFAULT,state.profile)}];
 delete state.profile;
@@ -2069,6 +2089,7 @@ function fitOne(r,p){
     if(gl.length)for(const it of gl)sw(it.name,firstSwap(SW_GF,it.n));else{s=Math.max(s,1);adapt.push("glutenfreien Zutaten")}
   }
   if(p.lactose)for(const it of L)if(DAIRY.test(it.n)&&!PLANT.test(it.n)&&!/laktosefrei|ghee|parmesan|pecorino|grana|harzer/.test(it.n))sw(it.name,"laktosefreie Variante");
+  if(p.fructose)for(const it of L)if(FRUCT.test(it.n)&&!FRUCT_OK.test(it.n))sw(it.name,firstSwap(SW_FRUCT,it.n));
   const al=recipeAllergens(r);
   for(const a of p.allergens||[])if(al.has(a))bad(ALG_NAME[a]);
   return {s,why,adapt,swaps};
@@ -2096,7 +2117,7 @@ function swapBox(r){
   if(!profActive())return "";
   const f=fit(r); if(!f.swaps.length&&!f.adapt.length)return "";
   const nm=f.multi;
-  let h='<div class="note small swapbox"><b>So passt es für '+esc(joinNames(eaters().map(e=>e.name)))+':</b><ul>';
+  const en=eaters();let h='<div class="note small swapbox"><b>So passt es für '+esc(en.length===1&&/^ich$/i.test(en[0].name)?'dich':joinNames(en.map(e=>e.name)))+':</b><ul>';
   for(const x of f.swaps)h+='<li>'+esc(x.from)+' <span aria-hidden="true">→</span><span class="sr-only"> ersetzen durch </span> '+esc(x.to)+(nm?' <span class="muted">('+esc(x.who.join(", "))+')</span>':'')+'</li>';
   for(const a of f.adapt)if(a==="etwas Histamin")h+='<li>enthält etwas Histamin, in kleinen Mengen meist verträglich</li>';else h+='<li>mit '+esc(a)+'</li>';
   if(f.s===2)h+='<li>Passt trotz Austausch nicht ganz: '+esc(f.why.join(", "))+'</li>';
@@ -2126,7 +2147,8 @@ function recForProfile(d,s,rec){
 function profSummaryOf(p){
   const a=[];p=Object.assign({},PROF_DEFAULT,p);
   if(p.diet==="veggie")a.push("vegetarisch");if(p.diet==="vegan")a.push("vegan");
-  if(p.hist)a.push("histaminarm");if(p.gluten)a.push("glutenfrei");if(p.lactose)a.push("laktosefrei");
+  const u=[];if(p.gluten)u.push("Gluten");if(p.lactose)u.push("Laktose");if(p.hist)u.push("Histamin");if(p.fructose)u.push("Fruktose");
+  if(u.length)a.push("Unverträglichkeit"+(u.length>1?"en":"")+": "+u.join(", "));
   if(p.allergens&&p.allergens.length)a.push("Allergie: "+p.allergens.map(x=>ALG_NAME[x]).join(", "));
   return a;
 }
@@ -2142,8 +2164,8 @@ function renderProfBar(){
   h+='<button type="button" class="pchip padd" data-pnew>+ Person</button></div>';
   if(!es.length)h+='<span class="muted small">Tipp an, wer mitisst, dann siehst du passende Rezepte zuerst.</span>';
   else{h+='<span class="muted small">';
-    for(const e of es){const a=profSummaryOf(e.profile);if(a.length)h+='<b>'+esc(e.name)+':</b> '+esc(a.join(", "))+'. '}
-    h+=profActive()?'Für '+esc(joinNames(es.map(e=>e.name)))+' '+(n0===1?'passt':'passen')+' '+n0+' Rezepte direkt und '+n1+' mit Austausch.':'Alle Rezepte passen.';
+    for(const e of es){const a=profSummaryOf(e.profile);if(a.length)h+='<b>'+esc(e.name)+':</b> '+esc(a.join("; "))+'. '}
+    h+=profActive()?'Für '+esc(es.length===1&&/^ich$/i.test(es[0].name)?'dich':joinNames(es.map(e=>e.name)))+' '+(n0===1?'passt':'passen')+' '+n0+' Rezepte direkt und '+n1+' mit Austausch.':'Alle Rezepte passen.';
     h+='</span>'}
   h+='<button type="button" class="link" data-psetup style="align-self:flex-start;padding-left:0">Neu einrichten</button>';
   el.innerHTML=h+'</div>';
@@ -2192,7 +2214,7 @@ function syncDietModal(){
   const p=draft.profile;
   document.querySelectorAll("#pm-diet .opt").forEach(b=>{const k=b.dataset.p;b.setAttribute("aria-pressed",String(k==="allergien"?!!(p.allergens&&p.allergens.length):!!p[k]))});
   document.querySelectorAll("#pm-diet [data-diet]").forEach(b=>b.setAttribute("aria-checked",String((p.diet||"alles")===b.dataset.diet)));
-  $id("pm-alg-sum").textContent=p.allergens&&p.allergens.length?p.allergens.map(x=>ALG_NAME[x]).join(", "):"Allergene auswählen";
+  $id("pm-alg-sum").textContent=p.allergens&&p.allergens.length?p.allergens.map(x=>ALG_NAME[x]).join(", "):"keine ausgewählt";
 }
 function openPm(id){const m=$id(id);m.hidden=false;document.body.style.overflow="hidden"}
 function closePm(id){$id(id).hidden=true;if($id("pm-diet").hidden&&$id("pm-alg").hidden&&$id("pm-start").hidden&&$id("dish").hidden)document.body.style.overflow=""}
@@ -2253,6 +2275,28 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="pm-name"){e.preventDefault();saveDraft();return}if(e.key!=="Escape")return;if(!$id("pm-alg").hidden){closePm("pm-alg");return}if(!$id("pm-diet").hidden){cancelDraft();return}if(!$id("pm-start").hidden){state.profileAsked=true;save();closePm("pm-start")}});
 renderProfBar();
 if(!state.people.length&&!state.profileAsked)setTimeout(()=>showStart(1),400);
+
+
+/* ---------- Favoriten: auf diesem Gerät gespeichert ---------- */
+state.favs=Array.isArray(state.favs)?state.favs.filter(id=>RMAP[id]):[];
+const favs=()=>state.favs;
+const isFav=id=>state.favs.includes(id);
+function favBtn(r,big){const f=isFav(r.id);return '<button type="button" class="favb'+(big?' big':'')+'" data-fav="'+r.id+'" aria-pressed="'+f+'" aria-label="'+(f?'Aus Favoriten entfernen':'Als Favorit merken')+'" title="'+(f?'Aus Favoriten entfernen':'Als Favorit merken')+'">'+(f?'♥':'♡')+'</button>'}
+function toggleFav(id,btn){
+  const on=!isFav(id);
+  state.favs=on?[id,...state.favs]:state.favs.filter(x=>x!==id);
+  save();
+  // Position der angetippten Karte merken, damit die Liste nicht springt
+  const card=btn&&btn.closest("details.recipe"), top=card?card.getBoundingClientRect().top:null, inFav=card&&card.dataset.fk==="1";
+  if(currentView==="rezepte"){
+    renderRecipes();
+    if(card&&!inFav){const again=document.querySelector('details.recipe[data-rid="'+id+'"]:not([data-fk])');if(again)window.scrollBy(0,again.getBoundingClientRect().top-top)}
+  }
+  document.querySelectorAll('[data-fav="'+id+'"]').forEach(b=>{b.setAttribute("aria-pressed",String(on));b.textContent=on?"♥":"♡";b.setAttribute("aria-label",on?"Aus Favoriten entfernen":"Als Favorit merken")});
+  if(currentView==="plan")renderPlan();
+  toast(on?"Als Favorit gemerkt":"Aus den Favoriten entfernt");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fav]");if(!b)return;e.preventDefault();e.stopPropagation();toggleFav(b.dataset.fav,b)},true);
 
 renderStats(); route();
 </script>
