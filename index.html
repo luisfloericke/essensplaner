@@ -387,6 +387,11 @@ details.plset[open]>summary{margin-bottom:8px}
 #pm-cook details ul{margin:6px 0 0;padding-left:18px}
 .cooknav{display:flex;gap:10px}
 .cooknav .btn{flex:1;padding:14px}
+
+/* ---------- Schlanke Ansichten ---------- */
+details.lmore{margin:-4px 0 10px}
+details.lmore>summary{cursor:pointer;color:var(--muted);font-size:.88rem;padding:4px 0}
+details.lmore .bar{margin-top:6px}
 </style>
 </head>
 <body>
@@ -428,12 +433,10 @@ details.plset[open]>summary{margin-bottom:8px}
   <section id="v-liste" aria-labelledby="t-liste" hidden>
     <div class="bar">
       <p class="grow muted small" id="list-sub"></p>
-      <button class="btn" type="button" data-bon>Kassenbon einlesen</button>
-      <button class="btn" id="reset-checks" type="button">Haken zurücksetzen</button>
-      <button class="btn" id="copy-list" type="button">Liste kopieren</button>
-      <button class="btn primary" id="copy-bring" type="button">Für Bring! kopieren</button>
+      <button class="btn" type="button" data-bon>📷 Kassenbon</button>
+      <button class="btn primary" id="copy-list" type="button">Liste kopieren</button>
     </div>
-    <p class="note small">Für Bring!: Tippe auf „Für Bring! kopieren“, öffne in Bring! deine Liste, tippe ins Suchfeld und füge den Text ein. Bring! erkennt die Artikel Zeile für Zeile. Schon Abgehaktes und Vorrat werden nicht mitkopiert.</p>
+    <details class="lmore"><summary>Mehr</summary><div class="bar"><button class="btn" id="copy-bring" type="button">Für Bring! kopieren</button><button class="btn" id="reset-checks" type="button">Haken zurücksetzen</button></div><p class="muted small" style="margin:6px 0 0">In Bring! ins Suchfeld einfügen, jede Zeile wird ein Artikel.</p></details>
     <p class="muted small" id="daily-note"></p>
     <div id="list"></div>
     <textarea class="copybox" id="copybox" hidden aria-label="Einkaufsliste als Text"></textarea>
@@ -464,7 +467,7 @@ details.plset[open]>summary{margin-bottom:8px}
   <section id="v-reste" aria-labelledby="t-reste" hidden>
     <div class="card">
       <h2 style="margin:0">Resteverwertung</h2>
-      <p class="muted small" style="margin:0">Trag ein, was noch im Kühlschrank oder im Schrank liegt. Der Planer sucht Rezepte, die möglichst viel davon verbrauchen und für die du nichts oder nur ein, zwei Zutaten einkaufen musst.</p>
+      <p class="muted small" style="margin:0">Was ist noch da? Hier stehen Rezepte, die es aufbrauchen.</p>
       <div class="resteadd"><input id="reste-in" list="reste-dl" placeholder="z. B. Zucchini, Feta, Eier" autocomplete="off" enterkeyhint="done" aria-label="Lebensmittel eintragen"><button type="button" class="btn primary" id="reste-add">Hinzufügen</button></div>
       <datalist id="reste-dl"></datalist>
       <div class="rchips" id="reste-chips"></div>
@@ -476,8 +479,7 @@ details.plset[open]>summary{margin-bottom:8px}
   </section>
 
   <section id="v-vorrat" aria-labelledby="t-vorrat" hidden>
-    <p class="muted small">Was hier angehakt ist, hast du zuhause. Es landet nicht auf der Einkaufsliste und zählt nicht zu den Kosten.</p>
-    <div class="bar"><p class="grow muted small" style="margin:0">Gerade eingekauft? Lies den Kassenbon ein, dann ist alles im Vorrat und die Preise stimmen.</p><button class="btn primary" type="button" data-bon>Kassenbon einlesen</button></div>
+    <div class="bar"><p class="grow muted small" style="margin:0">Angehakt heißt: ist zuhause und kommt nicht auf die Liste.</p><button class="btn primary" type="button" data-bon>Kassenbon einlesen</button></div>
     <label class="field" for="psearch">Zutat suchen
       <input type="search" id="psearch" placeholder="z. B. Senf">
     </label>
@@ -1691,7 +1693,7 @@ function renderList(){
   const list=computeList(); const buy=list.filter(e=>!e.pantry), have=list.filter(e=>e.pantry);
   const open=buy.filter(e=>!state.checked[e.id]);
   $id("list-sub").textContent=buy.length
-    ?buy.length+" Artikel, ca. "+eur(buy.reduce((s,e)=>s+e.cost,0))+". Noch offen: "+open.length+" für ca. "+eur(open.reduce((s,e)=>s+e.cost,0))+"."
+    ?buy.length+" Artikel · ca. "+eur(buy.reduce((s,e)=>s+e.cost,0))+(open.length<buy.length?" · noch "+open.length+" offen":"")
     :"";
   $id("daily-note").textContent=false
     ?"Enthält den Tagesbedarf aus dem Nährstoffplan für "+state.days+" Tage ("+(state.nutr.eggs?state.nutr.eggs+" Eier extra pro Tag, ":"")+"Oliven- und Leinöl). Einstellbar unter Nährstoffe."
@@ -2190,6 +2192,7 @@ $id("training").addEventListener("click",e=>{
 const VIEWS=["plan","liste","rezepte","reste","vorrat"];
 function show(v){
   if(!VIEWS.includes(v))v="plan";
+  {const pb=$id("profbar");if(pb)pb.style.display=(v==="plan"||v==="rezepte")?"":"none"}
   currentView=v;
     for(const x of VIEWS){$id("v-"+x).hidden=x!==v;$id("t-"+x).setAttribute("aria-selected",String(x===v))}
   if(v==="plan")renderPlan(); if(v==="liste")renderList(); if(v==="rezepte")renderRecipes(); if(v==="vorrat")renderPantry(); if(v==="reste")renderReste();
