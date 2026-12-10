@@ -344,6 +344,31 @@ details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom
 #pm-own textarea{resize:vertical;line-height:1.4}
 .row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
 #own-st:empty{display:none}
+
+/* ---------- Portionen, Tag füllen, Einstellungen ---------- */
+.pst{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px}
+.pst button{width:30px;height:30px;border:0;border-radius:50%;background:none;font:600 1.05rem/1 inherit;color:var(--accent);cursor:pointer}
+.pst button:active{background:var(--accent-soft,#e6efe9)}
+.pst b{font-size:.82rem;min-width:58px;text-align:center}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dayfill{font-size:.82rem;padding:2px 0;align-self:flex-start}
+details.plset{margin-bottom:10px}
+details.plset>summary{cursor:pointer;color:var(--muted);font-size:.9rem;padding:4px 0;list-style:none}
+details.plset>summary::-webkit-details-marker{display:none}
+details.plset[open]>summary{margin-bottom:8px}
+.rpst{margin:6px 0 2px}
+.hline .link{padding:0;margin-left:4px}
+/* ---------- Einführung ---------- */
+#pm-intro .pm-panel{gap:14px}
+.islides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.islides::-webkit-scrollbar{display:none}
+.islide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:10px 6px}
+.islide .ie{font-size:3.4rem;line-height:1}
+.islide h2{margin:4px 0 0;font-size:1.25rem}
+.islide p{margin:0;color:var(--muted);max-width:320px}
+.idots{display:flex;gap:6px;justify-content:center}
+.idots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.idots i.on{background:var(--accent)}
 </style>
 </head>
 <body>
@@ -351,7 +376,7 @@ details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom
   <header>
     <div>
       <h1>Essensplaner</h1>
-      <p class="muted small hline" aria-live="polite"><b id="s-meals">0 Gerichte</b> geplant · Einkauf ca. <b id="s-cost">0 €</b></p>
+      <p class="muted small hline" aria-live="polite"><b id="s-meals">0 Gerichte</b> geplant · Einkauf ca. <b id="s-cost">0 €</b> · <button type="button" class="link" data-appshare>App teilen</button></p>
     </div>
   </header>
 
@@ -366,7 +391,7 @@ details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom
   <div class="profbar" id="profbar"></div>
 
   <section id="v-plan" aria-labelledby="t-plan">
-    <div class="bar">
+    <details class="plset"><summary id="plsum">📅 Zeitraum</summary><div class="bar">
       <label class="field grow" for="start">Ab
         <input type="date" id="start">
       </label>
@@ -374,7 +399,7 @@ details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom
         <select id="days"></select>
       </label>
       <button class="btn" id="clear-plan" type="button">Plan leeren</button>
-    </div>
+    </div></details>
     <p class="note" id="seed-note" hidden>Das ist ein Beispielplan. Wähle einfach deine eigenen Gerichte aus.</p>
     
     <div class="days" id="days-list"></div>
@@ -476,6 +501,15 @@ details.nomatch[open]>summary{border-bottom:1px dashed var(--line);margin-bottom
   <label class="field" for="own-steps">Zubereitung, ein Schritt pro Zeile<textarea id="own-steps" rows="5" placeholder="Nudeln kochen&#10;Zucchini anbraten"></textarea></label>
   <p class="small muted" id="own-st"></p>
   <div class="pm-actions"><button type="button" class="link" id="own-del" style="color:var(--bad-ink)" hidden>Löschen</button><button type="button" class="btn primary" id="own-save">Speichern</button></div>
+</div></div>
+<div class="pm" id="pm-intro" hidden role="dialog" aria-modal="true" aria-label="Kurze Einführung"><div class="pm-panel">
+  <div class="islides" id="islides">
+    <div class="islide"><div class="ie">🍽️</div><h2>Gericht antippen</h2><p>Plan per Foto füllen. Die Einkaufsliste entsteht von selbst.</p></div>
+    <div class="islide"><div class="ie">🥦</div><h2>Passt zu allen</h2><p>Ernährung, Allergien und Kinder einstellen. Die Rezepte passen sich an.</p></div>
+    <div class="islide"><div class="ie">📸</div><h2>Eigene Rezepte</h2><p>Lieblingsgerichte hochladen, favorisieren und teilen.</p></div>
+  </div>
+  <div class="idots" id="idots"><i class="on"></i><i></i><i></i></div>
+  <div class="pm-actions"><button type="button" class="link" id="intro-skip">Überspringen</button><button type="button" class="btn primary" id="intro-next">Weiter</button></div>
 </div></div>
 <div class="pm" id="pm-diet" hidden role="dialog" aria-modal="true" aria-labelledby="pm-diet-t"><div class="pm-panel">
   <div class="wizprog" id="pm-wizprog" hidden></div>
@@ -1497,7 +1531,7 @@ function computeList(){
     if(a==null)e.nul=true; else e.total+=a;
     e.recipes.add(label);
   };
-  for(const {r} of plannedMeals())for(const [,items] of r.groups)for(const [id,a] of items)add(id,a,r.name);
+  for(const {r,date,slot} of plannedMeals()){const f=mealFactor(date,slot,r);for(const [,items] of r.groups)for(const [id,a] of items)add(id,a==null?null:a*f,r.name)}
   for(const [id,a] of dailyNeeds())add(id,a,"Nährstoffplan");
   const list=Object.values(map).map(e=>{
     const it=ITEMS[e.id];
@@ -1580,17 +1614,18 @@ function hintFor(v){
 }
 function renderPlan(){
   startEl.value=state.start; daysEl.value=String(state.days);
+  $id("plsum").textContent="📅 "+state.days+" Tage ab "+new Date(state.start+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"})+" · ändern";
   if(![...daysEl.options].some(o=>o.value===String(state.days))){const o=document.createElement("option");o.value=state.days;o.textContent=state.days+" Tage";daysEl.appendChild(o);daysEl.value=String(state.days)}
   $id("seed-note").hidden=!state.seeded;
   const fmtW=new Intl.DateTimeFormat("de-DE",{weekday:"long"}), fmtD=new Intl.DateTimeFormat("de-DE",{day:"numeric",month:"numeric"});
   let h="";
   for(const d of planDates()){
     const m=state.meals[d]||{}; const dt=new Date(d+"T12:00:00");
-    h+='<div class="day'+(d===todayIso?" today":"")+'"><div class="date"><b>'+fmtW.format(dt)+'</b><span class="muted small">'+fmtD.format(dt)+(d===todayIso?" · heute":"")+'</span>'+''+(isCheatDay(d)?'<span class="chip h1" style="align-self:flex-start;margin-top:4px">Cheatday</span>':'')+'</div><div class="meals'+(slotsFor(d).length>=4?'':' m3')+'">';
+    h+='<div class="day'+(d===todayIso?" today":"")+'"><div class="date"><b>'+fmtW.format(dt)+'</b><span class="muted small">'+fmtD.format(dt)+(d===todayIso?" · heute":"")+'</span>'+''+(isCheatDay(d)?'<span class="chip h1" style="align-self:flex-start;margin-top:4px">Cheatday</span>':'')+dayFillBtn(d)+'</div><div class="meals'+(slotsFor(d).length>=4?'':' m3')+'">';
     for(const [s,l] of slotsFor(d)){
       if(isMensa(d,s)){h+='<div class="meal"><span class="lbl">Mittags (Mensa)</span><div class="note small" style="padding:8px 10px">Mensa</div><span class="hint">'+esc(MENSA_TIP)+'</span></div>';continue}
       const v=m[s]||""; const id="m-"+d+"-"+s;
-      h+='<div class="meal'+(s.startsWith("baby")?' babymeal':'')+'"><label class="lbl" for="'+id+'">'+esc(slotLabel(d,s,l))+'</label><select hidden id="'+id+'" data-date="'+d+'" data-slot="'+s+'">'+optionsHtml(v,d,s)+'</select>'+mealBtn(v,id)+(v==="eigen"?'<input type="text" class="ownmeal" data-date="'+d+'" data-slot="'+s+'" value="'+esc(m[s+"_txt"]||"")+'" placeholder="Was gibt es? z. B. Rührei mit Brot" aria-label="Eigenes Essen">':'')+(RMAP[v]&&RMAP[v].groups.length?'<button class="link" type="button" data-dish="'+v+'">Rezept und Zutaten</button>':'')+'<span class="hint">'+esc(hintFor(v))+'</span></div>';
+      h+='<div class="meal'+(s.startsWith("baby")?' babymeal':'')+'"><label class="lbl" for="'+id+'">'+esc(slotLabel(d,s,l))+'</label><select hidden id="'+id+'" data-date="'+d+'" data-slot="'+s+'">'+optionsHtml(v,d,s)+'</select>'+mealBtn(v,id)+portStep(d,s,v)+(v==="eigen"?'<input type="text" class="ownmeal" data-date="'+d+'" data-slot="'+s+'" value="'+esc(m[s+"_txt"]||"")+'" placeholder="Was gibt es? z. B. Rührei mit Brot" aria-label="Eigenes Essen">':'')+''+'<span class="hint">'+esc(hintFor(v).replace(/^ergibt [^·]*· /,"").replace(/^ergibt .*Portionen?$/,""))+'</span></div>';
     }
     h+='</div></div>';
   }
@@ -1610,7 +1645,7 @@ $id("days-list").addEventListener("input",e=>{
 $id("days-list").addEventListener("change",e=>{
   const t=e.target; if(t.tagName!=="SELECT")return;
   const d=t.dataset.date,s=t.dataset.slot;
-  state.meals[d]=state.meals[d]||{}; state.meals[d][s]=t.value;
+  state.meals[d]=state.meals[d]||{}; state.meals[d][s]=t.value; delete state.meals[d][s+"_p"];
   save(); renderPlan(); renderStats();
   if(t.value==="eigen"){const i=document.querySelector('.ownmeal[data-date="'+d+'"][data-slot="'+s+'"]');if(i)i.focus()}
   return;
@@ -1739,7 +1774,7 @@ function renderRecipes(){
     const hs=recipeHist(r);
     const stub=r.warn&&!r.groups.length;
     h+='<details class="recipe" data-rid="'+r.id+'"'+(fk?' data-fk="1"':'')+'><summary><span class="rsum">'+dishImg(r,"thumb")+'<span class="t"><b>'+esc(r.name)+'</b>'+(r.portions?'<span class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(nutrShort(r)?" · "+nutrShort(r)+" pro Portion":"")+'</span>':'')
-      +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+(r.own?'<span class="chip own">Eigenes</span>':'')+(r.quick?'<span class="chip quick">⚡ 10 Min.</span>':'')+(r.beikost?'<span class="chip kid">'+esc(r.age)+'</span>'+(newFoods(r).length?'<span class="chip newf">neu: '+esc(newFoods(r).slice(0,2).map(f=>f[1]).join(", "))+'</span>':''):r.kid?'<span class="chip kid">kindgerecht ab 1 J.</span>':'')+fitChip(r)+'<span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+xChips(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">');
+      +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+(r.own?'<span class="chip own">Eigenes</span>':'')+(r.quick?'<span class="chip quick">⚡ 10 Min.</span>':'')+(r.beikost?'<span class="chip kid">'+esc(r.age)+'</span>'+(newFoods(r).length?'<span class="chip newf">neu: '+esc(newFoods(r).slice(0,2).map(f=>f[1]).join(", "))+'</span>':''):r.kid?'<span class="chip kid">kindgerecht ab 1 J.</span>':'')+fitChip(r)+'<span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+xChips(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody" data-base="'+portionCount(r)+'">');
     if(r.src)h+='<p class="small muted">Quelle: '+(r.url?'<a href="'+r.url+'" target="_blank" rel="noopener">'+esc(r.src)+' auf Instagram</a>':esc(r.src)+' auf Instagram')+'</p>';
     if(r.warn)h+='<p class="note warn small"><b>Nicht empfohlen:</b> '+esc(r.warn)+'</p>';
     if(stub){h+='</div></details>';continue}
@@ -1752,11 +1787,12 @@ function renderRecipes(){
     if(r.hist)h+='<p class="note small">Histaminarm angepasst: '+esc(r.hist)+'</p>';
     if(r.gf)h+='<p class="note small">Glutenfrei angepasst: '+esc(r.gf)+'</p>';
     h+=xNotes(r);
+    if(!r.beikost){const pc=portionCount(r);h+='<div class="pst rpst"><button type="button" data-rp="-1" aria-label="Weniger Portionen">−</button><b>'+String(pc).replace('.',',')+(pc===1?' Portion':' Portionen')+'</b><button type="button" data-rp="1" aria-label="Mehr Portionen">+</button></div>'}
     for(const [g,items] of r.groups){
       h+='<h4>'+esc(g)+'</h4><ul>';
       for(const [id,a,n] of items){
         const it=ITEMS[id]; const ht=hist(id);
-        h+='<li>'+(a!=null?'<span class="num">'+amt(a,it[2])+'</span> ':'')+esc(it[0])+(n?' <span class="muted">('+esc(n)+')</span>':'')+(a==null&&!n?' <span class="muted">(nach Geschmack)</span>':'')
+        h+='<li>'+(a!=null?'<span class="num" data-a="'+a+'" data-u="'+esc(it[2])+'">'+amt(a,it[2])+'</span> ':'')+esc(it[0])+(n?' <span class="muted">('+esc(n)+')</span>':'')+(a==null&&!n?' <span class="muted">(nach Geschmack)</span>':'')
           +(ht[0]===1?' <span class="chip h1" title="'+esc(ht[1])+'">in Maßen</span>':'')+'</li>';
       }
       h+='</ul>';
@@ -2348,10 +2384,9 @@ function renderProfBar(){
   h+='<button type="button" class="pchip padd" data-pnew>+ Person</button></div>';
   if(!es.length)h+='<span class="muted small">Tipp an, wer mitisst, dann siehst du passende Rezepte zuerst.</span>';
   else{h+='<span class="muted small">';
-    for(const e of es){const a=profSummaryOf(e.profile);if(a.length)h+='<b>'+esc(e.name)+':</b> '+esc(a.join("; "))+'. '}
-    h+=profActive()?'Für '+esc(es.length===1&&/^ich$/i.test(es[0].name)?'dich':joinNames(es.map(e=>e.name)))+' '+(n0===1?'passt':'passen')+' '+n0+' Rezepte'+(n1?' direkt und '+n1+' mit Austausch.':'.'):'Alle Rezepte passen.';
+    h+=profActive()?n0+' Rezepte passen'+(n1?', '+n1+' mit Austausch':'')+'. ':'';
     h+='</span>'}
-  h+='<button type="button" class="link" data-psetup style="align-self:flex-start;padding-left:0">Neu einrichten</button>';
+  h=h.replace(/<span class="muted small"><\/span>$/,"");h+='<button type="button" class="link small" data-psetup style="align-self:flex-start;padding-left:0">Neu einrichten</button>';
   el.innerHTML=h+'</div>';
 }
 function profChanged(){fitCache=new Map();state.profileAsked=true;save();renderProfBar();rerender()}
@@ -2376,7 +2411,7 @@ function openWizStep(){
   $id("pm-wizprog").hidden=wiz.solo;
   $id("pm-wizprog").innerHTML=wiz.solo?"":wiz.drafts.map((d,i)=>'<i class="'+(i<wiz.i?"done":i===wiz.i?"cur":"")+'"></i>').join("");
   syncDietModal();openPm("pm-diet");
-  setTimeout(()=>{if(!draft.name)$id("pm-name").focus()},60);
+  setTimeout(()=>{if(draft&&!draft.name)$id("pm-name").focus()},60);
 }
 function wizNext(){
   draft.name=$id("pm-name").value.trim().slice(0,24);
@@ -2401,7 +2436,7 @@ function syncDietModal(){
   $id("pm-alg-sum").textContent=p.allergens&&p.allergens.length?p.allergens.map(x=>ALG_NAME[x]).join(", "):"keine ausgewählt";
 }
 function openPm(id){const m=$id(id);m.hidden=false;document.body.style.overflow="hidden"}
-function closePm(id){$id(id).hidden=true;if($id("pm-own").hidden&&$id("pk").hidden&&$id("pm-diet").hidden&&$id("pm-alg").hidden&&$id("pm-start").hidden&&$id("pm-bon").hidden&&$id("dish").hidden)document.body.style.overflow=""}
+function closePm(id){$id(id).hidden=true;if($id("pm-intro").hidden&&$id("pm-own").hidden&&$id("pk").hidden&&$id("pm-diet").hidden&&$id("pm-alg").hidden&&$id("pm-start").hidden&&$id("pm-bon").hidden&&$id("dish").hidden)document.body.style.overflow=""}
 function openDiet(pid){
   wiz=null;resetDietButtons();
   const ex=pid&&state.people.find(p=>p.id===pid);
@@ -2459,7 +2494,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="pm-name"){e.preventDefault();saveDraft();return}if(e.key!=="Escape")return;if(!$id("pm-alg").hidden){closePm("pm-alg");return}if(!$id("pm-diet").hidden){cancelDraft();return}if(!$id("pm-start").hidden){state.profileAsked=true;save();closePm("pm-start")}});
 renderProfBar();
-if(!state.people.length&&!state.profileAsked)setTimeout(()=>showStart(1),400);
+if(!state.people.length&&!state.profileAsked)setTimeout(()=>{if(state.babyMode||window.__ownImport)return;if(!state.introSeen)showIntro();else showStart(1)},400);
 
 
 /* ---------- Schnell gemacht: in höchstens 10 Minuten fertig ---------- */
@@ -3128,6 +3163,7 @@ async function ownShare(id){
 }
 function ownImportFromHash(){
   const h=location.hash;if(!h.startsWith("#rezept="))return false;
+  window.__ownImport=true;
   try{const d=JSON.parse(b64d(h.slice(8)));history.replaceState(null,"","#rezepte");
     setTimeout(()=>{route();openOwn({id:"u-"+Date.now().toString(36),name:String(d.n||"").slice(0,60),kat:d.k,portions:d.p,ing:String(d.i||""),steps:String(d.s||"")},true)},500);
   }catch(e){history.replaceState(null,"","#rezepte")}
@@ -3165,6 +3201,68 @@ $id("own-aifile").addEventListener("change",e=>{const f=e.target.files[0];e.targ
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$id("pm-own").hidden){closePm("pm-own");ownDraft=null}});
 ownLoad();
 ownImportFromHash();
+
+
+/* ---------- Portionen pro Mahlzeit ---------- */
+function mealPortions(d,s,r){const m=state.meals[d]||{};const p=+m[s+"_p"];return p>0?p:portionCount(r)}
+function mealFactor(d,s,r){if(s.startsWith("baby"))return 1;const m=state.meals[d]||{};const p=+m[s+"_p"];return p>0?p/portionCount(r):1}
+function portStep(d,s,v){
+  const r=RMAP[v]; if(!r||!r.groups.length)return "";
+  const lk='<button class="link" type="button" data-dish="'+v+'">Rezept</button>';
+  if(s.startsWith("baby"))return '<span class="mrow">'+lk+'</span>';
+  const n=mealPortions(d,s,r);
+  return '<span class="mrow"><span class="pst"><button type="button" data-pd="'+d+'|'+s+'|-1" aria-label="Eine Portion weniger">−</button><b>'+String(n).replace(".",",")+' Port.</b><button type="button" data-pd="'+d+'|'+s+'|1" aria-label="Eine Portion mehr">+</button></span>'+lk+'</span>';
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-pd]");if(!b)return;
+  const [d,s,dir]=b.dataset.pd.split("|");const r=RMAP[(state.meals[d]||{})[s]];if(!r)return;
+  const n=Math.max(1,Math.min(20,Math.round(mealPortions(d,s,r))+(+dir)));
+  state.meals[d][s+"_p"]=n;if(n===portionCount(r))delete state.meals[d][s+"_p"];
+  save();renderPlan();renderStats();
+});
+/* ---------- Portionen im Rezept umrechnen ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-rp]");if(!b)return;
+  const box=b.closest(".rbody");const base=+box.dataset.base||1;let n=+box.dataset.n||base;
+  n=Math.max(1,Math.min(20,Math.round(n)+(+b.dataset.rp)));box.dataset.n=n;
+  box.querySelector(".rpst b").textContent=String(n).replace(".",",")+(n===1?" Portion":" Portionen");
+  box.querySelectorAll(".num[data-a]").forEach(x=>{x.textContent=amt(+x.dataset.a*n/base,x.dataset.u)});
+});
+/* ---------- Tag mit einem Tipp füllen ---------- */
+function dayFillBtn(d){
+  const m=state.meals[d]||{};
+  const empty=slotsFor(d).filter(([s])=>!s.startsWith("baby")&&!isMensa(d,s)&&!m[s]).length;
+  return empty?'<button type="button" class="link dayfill" data-dayfill="'+d+'">✨ Tag füllen</button>':"";
+}
+function dayFill(d){
+  const used=new Set();for(const x of planDates()){const m=state.meals[x]||{};for(const k in m)used.add(m[k])}
+  state.meals[d]=state.meals[d]||{};let n=0;
+  for(const [s] of slotsFor(d)){
+    if(s.startsWith("baby")||isMensa(d,s)||state.meals[d][s])continue;
+    const rec=recForProfile(d,s,recFor(d,s)).filter(id=>RMAP[id]&&!RMAP[id].warn);
+    const id=rec.find(x=>!used.has(x))||rec[0];
+    if(id){state.meals[d][s]=id;used.add(id);n++}
+  }
+  save();renderPlan();renderStats();toast(n?n+(n===1?" Gericht":" Gerichte")+" eingetragen. Antippen zum Tauschen.":"Keine passenden Vorschläge gefunden");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-dayfill]");if(b)dayFill(b.dataset.dayfill)});
+/* ---------- App teilen ---------- */
+async function shareApp(){
+  const url="https://luisfloericke.github.io/essensplaner/"+(state.babyMode?"?baby":"");
+  const t=state.babyMode?"Babyplaner: Breie passend zum Alter, mit Plan und Einkaufsliste":"Essensplaner: Wochenplan, Einkaufsliste und über 260 Rezepte";
+  try{if(navigator.share){await navigator.share({title:state.babyMode?"Babyplaner":"Essensplaner",text:t,url});return}}catch(err){if(err&&err.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(url);toast("Link kopiert")}catch(err){prompt("Link zur App",url)}
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-appshare]"))shareApp()});
+/* ---------- Kurze Einführung beim ersten Öffnen ---------- */
+function introDot(){const sl=$id("islides");const i=Math.round(sl.scrollLeft/Math.max(1,sl.clientWidth));[...$id("idots").children].forEach((x,k)=>x.classList.toggle("on",k===i));$id("intro-next").textContent=i>=2?"Los geht's":"Weiter";return i}
+function showIntro(){openPm("pm-intro");$id("islides").scrollLeft=0;introDot()}
+function introDone(){state.introSeen=true;save();closePm("pm-intro");if(!state.people.length&&!state.babyMode)showStart(1)}
+$id("islides").addEventListener("scroll",introDot,{passive:true});
+document.addEventListener("click",e=>{
+  if(e.target.id==="intro-skip"){introDone();return}
+  if(e.target.id==="intro-next"){const i=introDot();if(i>=2){introDone();return}const sl=$id("islides");sl.scrollTo({left:(i+1)*sl.clientWidth,behavior:"smooth"})}
+});
 
 renderStats(); route();
 </script>
