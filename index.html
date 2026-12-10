@@ -369,6 +369,24 @@ details.plset[open]>summary{margin-bottom:8px}
 .idots{display:flex;gap:6px;justify-content:center}
 .idots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .idots i.on{background:var(--accent)}
+
+/* ---------- Kochmodus und Bewertung ---------- */
+.ractions{display:flex;gap:8px;flex-wrap:wrap}
+.ractions .btn{flex:1 1 auto}
+.stars{display:flex;gap:2px;align-items:center}
+.stars button{background:none;border:0;font-size:1.5rem;line-height:1;color:#d4d8d5;cursor:pointer;padding:2px}
+.stars button.on{color:#f2b01e}
+.stars span{font-size:.82rem;color:var(--muted);margin-left:6px}
+.chip.star{background:#fff4d6;color:#7a5200}
+#pm-cook .pm-panel{min-height:70vh;gap:14px}
+.cookstep{font-size:1.35rem;line-height:1.45;flex:1;display:flex;align-items:center}
+.cookprog{display:flex;gap:4px}
+.cookprog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.cookprog i.on{background:var(--accent)}
+#pm-cook details{font-size:.92rem}
+#pm-cook details ul{margin:6px 0 0;padding-left:18px}
+.cooknav{display:flex;gap:10px}
+.cooknav .btn{flex:1;padding:14px}
 </style>
 </head>
 <body>
@@ -510,6 +528,14 @@ details.plset[open]>summary{margin-bottom:8px}
   </div>
   <div class="idots" id="idots"><i class="on"></i><i></i><i></i></div>
   <div class="pm-actions"><button type="button" class="link" id="intro-skip">Überspringen</button><button type="button" class="btn primary" id="intro-next">Weiter</button></div>
+</div></div>
+<div class="pm" id="pm-cook" hidden role="dialog" aria-modal="true" aria-labelledby="cook-t"><div class="pm-panel">
+  <div class="pkhead"><h2 id="cook-t">Kochen</h2><button type="button" class="btn" id="cook-x">Schließen</button></div>
+  <div class="cookprog" id="cook-prog"></div>
+  <details><summary class="small muted">Zutaten</summary><ul id="cook-ing"></ul></details>
+  <div class="cookstep" id="cook-step"></div>
+  <div id="cook-rate" hidden></div>
+  <div class="cooknav"><button type="button" class="btn" id="cook-back">Zurück</button><button type="button" class="btn primary" id="cook-next">Weiter</button></div>
 </div></div>
 <div class="pm" id="pm-diet" hidden role="dialog" aria-modal="true" aria-labelledby="pm-diet-t"><div class="pm-panel">
   <div class="wizprog" id="pm-wizprog" hidden></div>
@@ -1588,6 +1614,7 @@ function optionsHtml(sel,d,s){
     const tip=emptyTip(d,s).replace(/^Tipp: /,"");
     h+='<optgroup label="'+(isCheatDay(d)&&s!=="frueh"?"Cheatday-Favoriten":"Empfohlen"+(tip?": "+esc(tip):""))+'">'+rec.map(id=>opt(RMAP[id],true)).join("")+'</optgroup>';
   }
+  {const TOP=RECIPES.filter(r=>(state.rating||{})[r.id]>=4).sort((a,b)=>state.rating[b.id]-state.rating[a.id]);if(TOP.length)h+='<optgroup label="⭐ Gut bewertet">'+TOP.map(r=>opt(r,false)).join("")+'</optgroup>'}
   {const OW=RECIPES.filter(r=>r.own);if(OW.length)h+='<optgroup label="Meine Rezepte">'+OW.map(r=>opt(r,false)).join("")+'</optgroup>'}
   {const FV=favs().filter(id=>RMAP[id]&&!RMAP[id].warn);if(FV.length)h+='<optgroup label="♥ Deine Favoriten">'+FV.map(id=>opt(RMAP[id],false)).join("")+'</optgroup>'}
   {const QK=RECIPES.filter(r=>r.quick&&!r.warn);if(QK.length)h+='<optgroup label="⚡ Schnell gemacht (10 Min.)">'+QK.map(r=>opt(r,false)).join("")+'</optgroup>'}
@@ -1774,14 +1801,14 @@ function renderRecipes(){
     const hs=recipeHist(r);
     const stub=r.warn&&!r.groups.length;
     h+='<details class="recipe" data-rid="'+r.id+'"'+(fk?' data-fk="1"':'')+'><summary><span class="rsum">'+dishImg(r,"thumb")+'<span class="t"><b>'+esc(r.name)+'</b>'+(r.portions?'<span class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(nutrShort(r)?" · "+nutrShort(r)+" pro Portion":"")+'</span>':'')
-      +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+(r.own?'<span class="chip own">Eigenes</span>':'')+(r.quick?'<span class="chip quick">⚡ 10 Min.</span>':'')+(r.beikost?'<span class="chip kid">'+esc(r.age)+'</span>'+(newFoods(r).length?'<span class="chip newf">neu: '+esc(newFoods(r).slice(0,2).map(f=>f[1]).join(", "))+'</span>':''):r.kid?'<span class="chip kid">kindgerecht ab 1 J.</span>':'')+fitChip(r)+'<span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+xChips(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody" data-base="'+portionCount(r)+'">');
+      +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+((state.rating||{})[r.id]?'<span class="chip star">★ '+state.rating[r.id]+'</span>':'')+(r.own?'<span class="chip own">Eigenes</span>':'')+(r.quick?'<span class="chip quick">⚡ 10 Min.</span>':'')+(r.beikost?'<span class="chip kid">'+esc(r.age)+'</span>'+(newFoods(r).length?'<span class="chip newf">neu: '+esc(newFoods(r).slice(0,2).map(f=>f[1]).join(", "))+'</span>':''):r.kid?'<span class="chip kid">kindgerecht ab 1 J.</span>':'')+fitChip(r)+'<span class="chip'+(hs.level?" h"+hs.level:"")+'">'+hs.label+'</span>'+(isGF(r)?'<span class="chip">glutenfrei</span>':'<span class="chip h2">enthält Gluten</span>')+xChips(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody" data-base="'+portionCount(r)+'">');
     if(r.src)h+='<p class="small muted">Quelle: '+(r.url?'<a href="'+r.url+'" target="_blank" rel="noopener">'+esc(r.src)+' auf Instagram</a>':esc(r.src)+' auf Instagram')+'</p>';
     if(r.warn)h+='<p class="note warn small"><b>Nicht empfohlen:</b> '+esc(r.warn)+'</p>';
     if(stub){h+='</div></details>';continue}
     h+=allergenLine(r);
     if(r.own)h+=ownTools(r);
-    if(r.beikost||r.kid)h+=kidNote(r);
-    h+='<button class="btn primary" type="button" data-dish="'+r.id+'">Übersicht mit Bild, Einkaufsliste und Teilen</button>';
+    if(r.beikost||(r.kid&&(KIDCATS[rKat]||eaters().some(isKidP))))h+=kidNote(r);
+    h+='<div class="ractions">'+(r.steps&&r.steps.length?'<button class="btn primary" type="button" data-cook="'+r.id+'">👩‍🍳 Kochen</button>':'')+'<button class="btn" type="button" data-dish="'+r.id+'">Übersicht und Teilen</button></div>'+starsHtml(r.id);
     const nu=nutrition(r);
     if(nu)h+='<div class="nutri"><div><b>'+nu.kcal+'</b><span>kcal</span></div><div><b>'+nu.p+' g</b><span>Eiweiß</span></div><div><b>'+nu.kh+' g</b><span>Kohlenhydrate</span></div><div><b>'+nu.f+' g</b><span>Fett</span></div></div><p class="small muted">Pro Portion'+(nu.n!==1?' (bei '+String(nu.n).replace(".",",")+' Portionen)':'')+(nu.given?(r.est?', geschätzt.':', laut Creator oder geschätzt.'):', aus den Zutaten berechnet. Gewürze und Zutaten „nach Geschmack“ sind nicht eingerechnet.')+'</p>';
     if(r.hist)h+='<p class="note small">Histaminarm angepasst: '+esc(r.hist)+'</p>';
@@ -2436,7 +2463,7 @@ function syncDietModal(){
   $id("pm-alg-sum").textContent=p.allergens&&p.allergens.length?p.allergens.map(x=>ALG_NAME[x]).join(", "):"keine ausgewählt";
 }
 function openPm(id){const m=$id(id);m.hidden=false;document.body.style.overflow="hidden"}
-function closePm(id){$id(id).hidden=true;if($id("pm-intro").hidden&&$id("pm-own").hidden&&$id("pk").hidden&&$id("pm-diet").hidden&&$id("pm-alg").hidden&&$id("pm-start").hidden&&$id("pm-bon").hidden&&$id("dish").hidden)document.body.style.overflow=""}
+function closePm(id){$id(id).hidden=true;if($id("pm-cook").hidden&&$id("pm-intro").hidden&&$id("pm-own").hidden&&$id("pk").hidden&&$id("pm-diet").hidden&&$id("pm-alg").hidden&&$id("pm-start").hidden&&$id("pm-bon").hidden&&$id("dish").hidden)document.body.style.overflow=""}
 function openDiet(pid){
   wiz=null;resetDietButtons();
   const ex=pid&&state.people.find(p=>p.id===pid);
@@ -3239,7 +3266,7 @@ function dayFill(d){
   state.meals[d]=state.meals[d]||{};let n=0;
   for(const [s] of slotsFor(d)){
     if(s.startsWith("baby")||isMensa(d,s)||state.meals[d][s])continue;
-    const rec=recForProfile(d,s,recFor(d,s)).filter(id=>RMAP[id]&&!RMAP[id].warn);
+    const rec=recForProfile(d,s,recFor(d,s)).filter(id=>RMAP[id]&&!RMAP[id].warn).sort((a,b)=>rateOf(b)-rateOf(a));
     const id=rec.find(x=>!used.has(x))||rec[0];
     if(id){state.meals[d][s]=id;used.add(id);n++}
   }
@@ -3263,6 +3290,51 @@ document.addEventListener("click",e=>{
   if(e.target.id==="intro-skip"){introDone();return}
   if(e.target.id==="intro-next"){const i=introDot();if(i>=2){introDone();return}const sl=$id("islides");sl.scrollTo({left:(i+1)*sl.clientWidth,behavior:"smooth"})}
 });
+
+
+/* ---------- Sterne-Bewertung ---------- */
+state.rating=state.rating&&typeof state.rating==="object"?state.rating:{};
+function starsHtml(id,label){
+  const v=(state.rating||{})[id]||0;
+  return '<div class="stars" data-stars="'+id+'">'+[1,2,3,4,5].map(n=>'<button type="button" data-star="'+n+'" class="'+(n<=v?"on":"")+'" aria-label="'+n+' Sterne">★</button>').join("")+'<span>'+(v?"Deine Bewertung":(label||"Wie schmeckt's?"))+'</span></div>';
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-star]");if(!b)return;
+  const box=b.closest("[data-stars]"),id=box.dataset.stars,n=+b.dataset.star;
+  if(state.rating[id]===n)delete state.rating[id];else state.rating[id]=n;save();
+  box.outerHTML=starsHtml(id);
+  if(n>=4&&state.rating[id])toast("Gemerkt. Wird öfter vorgeschlagen.");
+});
+function rateOf(id){return (state.rating||{})[id]||3}
+/* ---------- Kochmodus ---------- */
+let cook=null,wakeLock=null;
+async function keepAwake(on){
+  try{if(on&&navigator.wakeLock&&!wakeLock){wakeLock=await navigator.wakeLock.request("screen")}else if(!on&&wakeLock){await wakeLock.release();wakeLock=null}}catch(e){wakeLock=null}
+}
+function openCook(id){
+  const r=RMAP[id];if(!r||!r.steps||!r.steps.length)return;
+  cook={r,i:0};
+  $id("cook-t").textContent=r.name;
+  $id("cook-ing").innerHTML=r.groups.flatMap(g=>g[1]).map(([iid,a,n])=>'<li>'+(a!=null?amt(a,ITEMS[iid][2])+' ':'')+esc(ITEMS[iid][0])+'</li>').join("");
+  cookRender();openPm("pm-cook");keepAwake(true);
+}
+function cookRender(){
+  const n=cook.r.steps.length, done=cook.i>=n;
+  $id("cook-prog").innerHTML=cook.r.steps.map((_,k)=>'<i class="'+(k<=cook.i?"on":"")+'"></i>').join("");
+  $id("cook-step").textContent=done?"Fertig, guten Appetit!":cook.r.steps[cook.i];
+  $id("cook-rate").hidden=!done;if(done)$id("cook-rate").innerHTML=starsHtml(cook.r.id,"Wie war's?");
+  $id("cook-back").disabled=cook.i===0;
+  $id("cook-next").textContent=done?"Schließen":cook.i===n-1?"Fertig":"Weiter";
+}
+function closeCook(){closePm("pm-cook");keepAwake(false);const id=cook&&cook.r.id;cook=null;if(id&&currentView==="rezepte"){const y=scrollY;renderRecipes();const d=document.querySelector('details.recipe[data-rid="'+id+'"]');if(d)d.open=true;scrollTo(0,y)}}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-cook]");if(c){openCook(c.dataset.cook);return}
+  if(!cook)return;
+  if(e.target.id==="cook-x"||e.target.id==="pm-cook"){closeCook();return}
+  if(e.target.id==="cook-back"){cook.i=Math.max(0,cook.i-1);cookRender();return}
+  if(e.target.id==="cook-next"){if(cook.i>=cook.r.steps.length){closeCook();return}cook.i++;cookRender()}
+});
+document.addEventListener("visibilitychange",()=>{if(cook&&document.visibilityState==="visible")keepAwake(true)});
 
 renderStats(); route();
 </script>
