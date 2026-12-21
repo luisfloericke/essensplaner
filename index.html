@@ -183,6 +183,10 @@ details.recipe summary .t{flex:1}
 .katbar button span{color:var(--muted);font-variant-numeric:tabular-nums}
 .katbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .katbar button[aria-pressed="true"] span{color:var(--accent-ink)}
+.kidsub{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.kidsub button{font:500 .85rem var(--font-body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
+.kidsub button span{color:var(--muted)}
+.kidsub button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
 .kathead{margin-top:6px;font-size:.95rem;color:var(--muted)}
 .toast{z-index:30;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
@@ -1900,14 +1904,16 @@ function renderRecipes(){
   else if(rKat==="Passend")rKat="Alle";
   {const FV=favs().filter(id=>RMAP[id]);if(FV.length){cnt["★ Favoriten"]=FV.length;kats.splice(kats[0]==="Passend"?1:0,0,"★ Favoriten")}else if(rKat==="★ Favoriten")rKat="Alle";
    {const QN=RECIPES.filter(r=>r.quick).length;if(QN){cnt["⚡ 10 Minuten"]=QN;kats.splice(kats.filter(k=>k==="Passend"||k==="★ Favoriten").length,0,"⚡ 10 Minuten")}}
-   {const KI=kats.indexOf("Kinderrezepte");if(KI>=0)kats.splice(KI,1);const at=kats.filter(k=>k==="Passend"||k==="★ Favoriten"||k==="⚡ 10 Minuten").length;const KC=Object.keys(KIDCATS).filter(k=>(cnt[k]=RECIPES.filter(KIDCATS[k]).length));kats.splice(at,0,...KC);{const II=kats.indexOf("Immunboost");if(II>at){kats.splice(II,1);kats.splice(at,0,"Immunboost")}}if(state.babyMode){kats.splice(0,kats.length,...KC);if(!KIDCATS[rKat])rKat="Babynahrung"}}
-   $id("katbar").innerHTML=[...(state.babyMode?[]:["Alle"]),...kats].map(k=>'<button type="button" data-kat="'+esc(k)+'" aria-pressed="'+(k===rKat)+'">'+esc(k)+' <span>'+(k==="Alle"?RECIPES.length:cnt[k])+'</span></button>').join("")}
+   {const KI=kats.indexOf("Kinderrezepte");if(KI>=0)kats.splice(KI,1);const at=kats.filter(k=>k==="Passend"||k==="★ Favoriten"||k==="⚡ 10 Minuten").length;const KC=Object.keys(KIDCATS).filter(k=>!KIDSUB.includes(k)&&(cnt[k]=RECIPES.filter(KIDCATS[k]).length));kats.splice(at,0,...KC);{const II=kats.indexOf("Immunboost");if(II>at){kats.splice(II,1);kats.splice(at,0,"Immunboost")}}if(state.babyMode){kats.splice(0,kats.length,...KC);if(!KIDCATS[rKat])rKat="Babynahrung"}}
+   $id("katbar").innerHTML=[...(state.babyMode?[]:["Alle"]),...kats].map(k=>'<button type="button" data-kat="'+esc(k)+'" aria-pressed="'+(k===rKat||(k===KIDALL&&KIDSUB.includes(rKat)))+'">'+esc(k)+' <span>'+(k==="Alle"?RECIPES.length:cnt[k])+'</span></button>').join("")}
   let inNo=false; const nmCnt={};
   const sorted=[...byKat(RECIPES.filter(r=>!r.warn)).flatMap(([,a])=>PA?[...a].sort((x,y)=>fit(x).s-fit(y).s):a),...RECIPES.filter(r=>r.warn)];
   const FAVK="♥ Deine Favoriten";
   let entries=[...favs().map(id=>RMAP[id]).filter(Boolean).map(r=>[r,FAVK]),...sorted.map(r=>[r,null])];
   if(KIDCATS[rKat])entries=entries.filter(([r,f])=>!f&&KIDCATS[rKat](r));
-  if((rKat==="Babynahrung"||rKat==="Baby-Fingerfood")&&!q)h+=beikostPlanHtml();if(rKat==="Immunboost"&&!q)h+='<p><button type="button" class="btn primary" data-sickopen="1">🤒 Ich bin krank, Plan anpassen</button></p><p class="note small">Hausmittel können Beschwerden lindern und tun gut, ersetzen aber keinen Arztbesuch. Bei hohem Fieber, Atemnot oder wenn es nach einer Woche nicht besser wird, bitte zum Arzt.</p>';
+  if(rKat===KIDALL){const rk=r=>r.beikost&&!r.finger?0:r.finger?1:2;entries.sort((a,b)=>rk(a[0])-rk(b[0]))}
+  h+=kidSubHtml();
+  if((rKat==="Babynahrung"||rKat==="Baby-Fingerfood"||rKat===KIDALL)&&!q)h+=beikostPlanHtml();if(rKat==="Immunboost"&&!q)h+='<p><button type="button" class="btn primary" data-sickopen="1">🤒 Ich bin krank, Plan anpassen</button></p><p class="note small">Hausmittel können Beschwerden lindern und tun gut, ersetzen aber keinen Arztbesuch. Bei hohem Fieber, Atemnot oder wenn es nach einer Woche nicht besser wird, bitte zum Arzt.</p>';
   for(const [r,fk] of entries){
     if(rKat==="★ Favoriten"&&!fk)continue;
     if(rKat==="⚡ 10 Minuten"&&(fk||!r.quick))continue;
@@ -2927,7 +2933,11 @@ document.addEventListener("change",e=>{
 });
 
 
-const KIDCATS={"Meine Rezepte":r=>!!r.own,"Babynahrung":r=>r.beikost&&!r.finger,"Baby-Fingerfood":r=>!!r.finger,"Kindernahrung":r=>!r.beikost&&!!r.kid};
+const KIDCATS={"Meine Rezepte":r=>!!r.own,"Babynahrung":r=>r.beikost&&!r.finger,"Baby-Fingerfood":r=>!!r.finger,"Kindernahrung":r=>!r.beikost&&!!r.kid,"👶 Baby & Kind":r=>!!(r.beikost||r.finger||r.kid)};
+const KIDALL="👶 Baby & Kind",KIDSUB=["Babynahrung","Baby-Fingerfood","Kindernahrung"],KIDSUBL={"👶 Baby & Kind":"Alle","Babynahrung":"🥣 Babybrei","Baby-Fingerfood":"🥕 Fingerfood","Kindernahrung":"🍝 Kleinkind ab 1"};
+const isKidK=k=>k===KIDALL||KIDSUB.includes(k);
+function kidSubHtml(){if(!isKidK(rKat))return "";return '<div class="kidsub" role="group" aria-label="Baby und Kind">'+[KIDALL,...KIDSUB].map(k=>{const n=RECIPES.filter(KIDCATS[k]).length;return n?'<button type="button" data-ksub="'+esc(k)+'" aria-pressed="'+(k===rKat)+'">'+esc(KIDSUBL[k])+' <span>'+n+'</span></button>':""}).join("")+'</div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-ksub]");if(!b)return;rKat=b.dataset.ksub;renderRecipes()});
 /* ---------- Kinderrezepte: kindgerechte Familiengerichte ab 1 Jahr erkennen ---------- */
 const KID_NAME_EXCL=/chili|spicy|hot |hot-|scharf|sriracha|gochujang|jalape|bang bang|sushi|kollagen|tiramisu|bier|harzer|shot/i;
 const KID_ING_EXCL=/bier|rotwein|weißwein|(?<!stein)wein\b|sucuk|salami|mortadella|parmaschinken|serrano|schwarzwälder|räucherlachs|mirin|sake|sambal|sriracha|gochujang|jalape|chili crisp|chiliöl|sushireis|kollagen|peperoni|peperoncini/;
