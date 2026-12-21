@@ -187,6 +187,7 @@ details.recipe summary .t{flex:1}
 .kidsub button{font:500 .85rem var(--font-body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
 .kidsub button span{color:var(--muted)}
 .kidsub button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.bzut{display:block;font-size:.8rem;color:var(--accent);font-weight:600;margin:1px 0 2px}
 .kathead{margin-top:6px;font-size:.95rem;color:var(--muted)}
 .toast{z-index:30;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
@@ -1929,7 +1930,7 @@ function renderRecipes(){
     if(F&&F.s===2)nmCnt[k]=(nmCnt[k]||0)+1;
     const hs=recipeHist(r);
     const stub=r.warn&&!r.groups.length;
-    h+='<details class="recipe" data-rid="'+r.id+'"'+(fk?' data-fk="1"':'')+'><summary><span class="rsum">'+dishImg(r,"thumb")+'<span class="t"><b>'+esc(r.name)+'</b>'+(r.portions?'<span class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(nutrShort(r)?" · "+nutrShort(r)+" pro Portion":"")+'</span>':'')
+    h+='<details class="recipe" data-rid="'+r.id+'"'+(fk?' data-fk="1"':'')+'><summary><span class="rsum">'+dishImg(r,"thumb")+'<span class="t"><b>'+esc(r.name)+'</b>'+(r.beikost?'<span class="bzut">'+esc(breiZut(r))+'</span>':'')+(r.portions?'<span class="muted small">'+esc(r.portions)+(r.portions==="1"?" Portion":" Portionen")+(nutrShort(r)?" · "+nutrShort(r)+" pro Portion":"")+'</span>':'')
       +(stub?'<span class="chips"><span class="chip h2">nicht empfohlen</span></span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody">':'<span class="chips">'+((state.rating||{})[r.id]?'<span class="chip star">★ '+state.rating[r.id]+'</span>':'')+(r.own?'<span class="chip own">Eigenes</span>':'')+(r.quick?'<span class="chip quick">⚡ 10 Min.</span>':'')+(r.beikost?'<span class="chip kid">'+esc(r.age)+'</span>'+(newFoods(r).length?'<span class="chip newf">neu: '+esc(newFoods(r).slice(0,2).map(f=>f[1]).join(", "))+'</span>':''):'')+fitChip(r)+priceChip(r)+(r.warn?'<span class="chip h2">nicht empfohlen</span>':'')+'</span></span></span>'+favBtn(r)+'<span class="chev" aria-hidden="true">›</span></summary><div class="rbody" data-base="'+portionCount(r)+'">');
     if(r.src)h+='<p class="small muted">Quelle: '+(r.url?'<a href="'+r.url+'" target="_blank" rel="noopener">'+esc(r.src)+' auf Instagram</a>':esc(r.src)+' auf Instagram')+'</p>';
     if(r.warn)h+='<p class="note warn small"><b>Nicht empfohlen:</b> '+esc(r.warn)+'</p>';
@@ -2933,6 +2934,8 @@ document.addEventListener("change",e=>{
 });
 
 
+const BZMAP={"Karotten":"Karotte","Kartoffeln":"Kartoffel","Rindfleisch":"Rind","Lachsfilet":"Lachs","Vollkorn-Haferflocken":"Hafer","Hokkaido-Kürbis":"Kürbis","Pastinaken":"Pastinake","Putenbrust":"Pute","Süßkartoffeln":"Süßkartoffel","Seelachsfilet natur":"Seelachs","Hähnchenbrustfilet":"Hähnchen","Birnen":"Birne","Äpfel":"Apfel","Dinkelgrieß":"Grieß","Hirseflocken":"Hirse","Reife Bananen":"Banane","TK-Spinat":"Spinat","Rote Linsen":"Linsen","Eier":"Ei"};
+function breiZut(r){const out=[];for(const [,it] of r.groups)for(const [id,a] of it){const I=ITEMS[id];if(!I||a==null)continue;const n=I[0].replace(/\s*\(.*$/,"").replace(/,.*$/,"").trim();if(/öl\b|öl$|wasser|salz|saft|butter|ghee/i.test(n))continue;const s=BZMAP[n]||n;if(!out.includes(s))out.push(s)}return out.slice(0,4).join(" · ")}
 const KIDCATS={"Meine Rezepte":r=>!!r.own,"Babynahrung":r=>r.beikost&&!r.finger,"Baby-Fingerfood":r=>!!r.finger,"Kindernahrung":r=>!r.beikost&&!!r.kid,"👶 Baby & Kind":r=>!!(r.beikost||r.finger||r.kid)};
 const KIDALL="👶 Baby & Kind",KIDSUB=["Babynahrung","Baby-Fingerfood","Kindernahrung"],KIDSUBL={"👶 Baby & Kind":"Alle","Babynahrung":"🥣 Babybrei","Baby-Fingerfood":"🥕 Fingerfood","Kindernahrung":"🍝 Kleinkind ab 1"};
 const isKidK=k=>k===KIDALL||KIDSUB.includes(k);
